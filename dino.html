@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>공룡 점프 게임</title>
+<style>
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 1.5rem;
+    background: #fff;
+    color: #535353;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 600;
+  }
+
+  canvas {
+    width: 100%;
+    max-width: 600px;
+    height: auto;
+    aspect-ratio: 600 / 150;
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #7a7a7a;
+  }
+
+  kbd {
+    padding: 0.1rem 0.4rem;
+    border: 1px solid #c8c8c8;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 0.85em;
+  }
+</style>
+</head>
+<body>
+  <h1>인터넷에 연결되어 있지 않습니다</h1>
+  <canvas id="game" width="600" height="150" role="img" aria-label="공룡 점프 게임 화면"></canvas>
+  <p><kbd>Space</kbd> 또는 <kbd>↑</kbd> 키, 혹은 화면 탭으로 점프 · 선인장을 피하세요</p>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  const W = 600, H = 150, GROUND = 124, PX = 3;
+  const COLOR = '#535353';
+  const GRAVITY = 2000, JUMP_V = 640;
+  const START_SPEED = 260, MAX_SPEED = 620, ACCEL = 6;
+
+  // HiDPI 대응
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.scale(dpr, dpr);
+
+  // ---------- 공룡 스프라이트 (# = 채움) ----------
+  const BODY = [
+    '..........##########',
+    '..........##.#######',
+    '..........##########',
+    '..........##########',
+    '..........#####.....',
+    '..........########..',
+    '#.........#####.....',
+    '#........######.....',
+    '##.....#########.#..',
+    '###...###########...',
+    '####.############...',
+    '.###############....',
+    '..#############.....',
+    '...###########......',
+    '.....#########......',
+  ];
+  const LEGS = [
+    ['.....####..###.....', '.....###....##.....', '.....##.....###....'],
+    ['.....####..###.....', '.....###..###......', '.....##...##.......'],
+  ];
+  const DINO_W = 20 * PX, DINO_H = (BODY.length + 3) * PX;
+  const DINO_X = 40;
+
+  function drawRows(rows, x, y) {
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c++) {
+        if (row[c] === '#') ctx.fillRect(x + c * PX, y + r * PX, PX, PX);
+      }
+    }
+  }
+
+  function drawDino(footY, frame) {
+    const top = footY - DINO_H;
+    drawRows(BODY, DINO_X, top);
+    drawRows(LEGS[frame], DINO_X, top + BODY.length * PX);
+  }
+
+  function drawCactus(o) {
+    const unit = o.w / o.n;
+    for (let i = 0; i < o.n; i++) {
+      const x = o.x + i * unit;
+      ctx.fillRect(x + unit / 2 - 4, GROUND - o.h, 8, o.h);                   // 줄기
+      ctx.fillRect(x, GROUND - o.h * 0.65, unit / 2 - 2, 5);                   // 왼팔 (가로)
+      ctx.fillRect(x, GROUND - o.h * 0.65 - 12, 5, 17);                        // 왼팔 (세로)
+      ctx.fillRect(x + unit / 2 + 4, GROUND - o.h * 0.5, unit / 2 - 4, 5);     // 오른팔 (가로)
+      ctx.fillRect(x + unit - 5, GROUND - o.h * 0.5 - 12, 5, 17);              // 오른팔 (세로)
+    }
+  }
+
+  // ---------- 상태 ----------
+  let state, speed, distance, dy, vy, runTimer, obstacles, nextGap, clouds, bumps, overAt;
+  let best = 0;
+  try { best = Number(localStorage.getItem('dino-best')) || 0; } catch (e) {}
+
+  const rand = (a, b) => a + Math.random() * (b - a);
+
+  function reset() {
+    state = 'ready';
+    speed = START_SPEED;
+    distance = 0;
+    dy = 0;
+    vy = 0;
+    runTimer = 0;
+    obstacles = [];
+    nextGap = 400;
+    overAt = 0;
+    clouds = Array.from({ length: 3 }, (_, i) => ({ x: 120 + i * 230, y: rand(20, 60) }));
+    bumps = Array.from({ length: 12 }, (_, i) => ({ x: i * 55 + rand(0, 40), w: rand(2, 8) }));
+  }
+
+  function jump() {
+    if (state === 'ready') state = 'run';
+    if (state === 'over') {
+      if (performance.now() - overAt > 300) { reset(); state = 'run'; vy = -JUMP_V; }
+      return;
+    }
+    if (dy === 0) vy = -JUMP_V;
+  }
+
+  function spawnObstacle() {
+    const big = Math.random() < 0.4;
+    const n = 1 + Math.floor(Math.random() * (speed > 400 ? 3 : 2));
+    const unit = big ? 26 : 20;
+    obstacles.push({ x: W + 20, w: unit * n, n, h: big ? 50 : 36 });
+    nextGap = rand(240, 420) + speed * 0.35;
+  }
+
+  function hit(o) {
+    const d = { x: DINO_X + 10, y: GROUND - dy - DINO_H + 6, w: DINO_W - 20, h: DINO_H - 10 };
+    const c = { x: o.x + 4, y: GROUND - o.h, w: o.w - 8, h: o.h };
+    return d.x < c.x + c.w && d.x + d.w > c.x && d.y < c.y + c.h && d.y + d.h > c.y;
+  }
+
+  function gameOver() {
+    state = 'over';
+    overAt = performance.now();
+    const score = Math.floor(distance / 10);
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('dino-best', String(best)); } catch (e) {}
+    }
+  }
+
+  // ---------- 업데이트 ----------
+  function update(dt) {
+    // 구름은 항상 천천히 흐름
+    for (const c of clouds) {
+      c.x -= 20 * dt;
+      if (c.x < -50) { c.x = W + rand(0, 100); c.y = rand(20, 60); }
+    }
+    if (state !== 'run') return;
+
+    speed = Math.min(MAX_SPEED, speed + ACCEL * dt);
+    distance += speed * dt;
+    runTimer += dt;
+
+    if (dy > 0 || vy < 0) {
+      vy += GRAVITY * dt;
+      dy -= vy * dt;
+      if (dy <= 0) { dy = 0; vy = 0; }
+    }
+
+    for (const b of bumps) {
+      b.x -= speed * dt;
+      if (b.x < -10) { b.x = W + rand(0, 40); b.w = rand(2, 8); }
+    }
+
+    for (const o of obstacles) o.x -= speed * dt;
+    obstacles = obstacles.filter(o => o.x + o.w > -10);
+
+    nextGap -= speed * dt;
+    if (nextGap <= 0) spawnObstacle();
+
+    if (obstacles.some(hit)) gameOver();
+  }
+
+  // ---------- 렌더 ----------
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = COLOR;
+
+    // 구름
+    ctx.globalAlpha = 0.25;
+    for (const c of clouds) {
+      ctx.fillRect(c.x, c.y, 40, 8);
+      ctx.fillRect(c.x + 8, c.y - 6, 22, 6);
+    }
+    ctx.globalAlpha = 1;
+
+    // 땅
+    ctx.fillRect(0, GROUND + 1, W, 2);
+    for (const b of bumps) ctx.fillRect(b.x, GROUND + 7, b.w, 2);
+
+    for (const o of obstacles) drawCactus(o);
+
+    const frame = dy > 0 || state !== 'run' ? 0 : Math.floor(runTimer / 0.1) % 2;
+    drawDino(GROUND - dy, frame);
+
+    // 점수
+    const score = String(Math.floor(distance / 10)).padStart(5, '0');
+    ctx.font = '16px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('HI ' + String(best).padStart(5, '0') + '  ' + score, W - 12, 24);
+
+    ctx.textAlign = 'center';
+    if (state === 'ready') {
+      ctx.font = '15px "Malgun Gothic", sans-serif';
+      ctx.fillText('Space / 탭 으로 시작', W / 2, 60);
+    } else if (state === 'over') {
+      ctx.font = 'bold 20px "Malgun Gothic", sans-serif';
+      ctx.fillText('G A M E   O V E R', W / 2, 56);
+      ctx.font = '14px "Malgun Gothic", sans-serif';
+      ctx.fillText('Space / 탭 으로 다시 시작', W / 2, 80);
+    }
+  }
+
+  // ---------- 루프 & 입력 ----------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') {
+      e.preventDefault();
+      if (!e.repeat) jump();
+    }
+  });
+  canvas.addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
