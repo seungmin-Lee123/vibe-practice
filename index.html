@@ -158,17 +158,29 @@
     border-radius: 2px;
   }
 
+  /* ---------- Responsive ---------- */
   @media (max-width: 40rem) {
     .interests {
       grid-template-columns: 1fr;
       gap: var(--space-1);
     }
-    .interests li { padding: 1.5rem; }
-    .contact { font-size: 1.25rem; overflow-wrap: anywhere; }
+
+    .interests li {
+      padding: 1.5rem;
+    }
+
+    .contact {
+      font-size: 1.25rem;
+      overflow-wrap: anywhere;
+    }
   }
 
+  /* ---------- Print ---------- */
   @media print {
-    .title-slide { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .title-slide {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
   }
 </style>
 </head>
