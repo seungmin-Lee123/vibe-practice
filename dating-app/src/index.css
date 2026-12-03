@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+@theme {
+  --color-blush: #FFE9EF;      /* 배경 */
+  --color-blush-deep: #FFD9E3; /* 배경 보조 */
+  --color-rose: #D6457A;       /* 포인트 */
+  --color-rose-dark: #B8345F;
+  --color-rose-soft: #FBD3E0;
+  --color-ink: #3A2A33;        /* 텍스트 */
+  --color-sub: #8A7480;        /* 보조 텍스트 */
+  --color-card: #FFFFFF;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "맑은 고딕", system-ui, sans-serif;
+
+  --shadow-soft: 0 8px 24px -8px rgba(214, 69, 122, 0.25);
+  --shadow-card: 0 10px 30px -12px rgba(122, 40, 75, 0.22);
+  --shadow-pop: 0 18px 40px -14px rgba(214, 69, 122, 0.55);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-blush);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  word-break: keep-all;
+}
+
+/* 데스크톱: 폰 프레임 바깥 배경 */
+@media (min-width: 640px) {
+  body {
+    background:
+      radial-gradient(1200px 600px at 15% 10%, #ffd3e0 0%, transparent 60%),
+      radial-gradient(900px 600px at 85% 90%, #ffe0cc 0%, transparent 55%),
+      #fbe3ea;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+button {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+}
