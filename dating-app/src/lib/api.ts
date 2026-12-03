@@ -2,6 +2,9 @@ import { getMockCourse } from '../data/mockCourses'
 import type { Course, CourseRequest, CourseResponse } from '../types'
 import { DEMO_COURSE, DEMO_MODE } from './demo'
 
+/** npm run build:pages로 만든 정적 배포판인지 (.env.pages의 VITE_STATIC) */
+const STATIC_BUILD = import.meta.env.VITE_STATIC === 'true'
+
 // 서버가 22초 안에 응답(또는 서버 측 폴백)하므로, 그보다 조금 길게 기다립니다.
 const CLIENT_TIMEOUT_MS = 25_000
 
@@ -22,6 +25,12 @@ async function requestCourse(req: CourseRequest): Promise<Course> {
     // 시연 모드: 서버/AI를 부르지 않고 미리 만들어 둔 코스를 사용 (요금 0원, 오프라인에서도 동작)
     console.info('[사이] 시연 모드: 미리 생성해 둔 AI 코스를 사용합니다. (API 호출 없음)')
     return { ...DEMO_COURSE, stops: DEMO_COURSE.stops.map((s) => ({ ...s })) }
+  }
+
+  if (STATIC_BUILD) {
+    // 정적 배포(GitHub Pages)에는 백엔드가 없으므로 목업 코스를 바로 사용
+    console.info('[사이] 정적 배포판: 백엔드 없이 목업 코스를 사용합니다.')
+    return getMockCourse(req)
   }
 
   const controller = new AbortController()

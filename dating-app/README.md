@@ -54,6 +54,24 @@ npm run dev
    - 코스 문구를 직접 다듬고 싶으면 `demoCourse.json`을 손으로 고쳐도 됩니다. (현재 파일은 AI 생성 후 카페 순서·비용을 손으로 고친 상태이므로, `demo:generate`를 다시 실행하면 이 수정이 덮어써집니다)
    - 손으로 고칠 때는 `totalCost`가 각 장소 `cost`의 합과 같도록 맞춰 주세요.
 
+## 웹 배포 (GitHub Pages)
+
+- 일반: https://seungmin-lee123.github.io/vibe-practice/sai/
+- 시연 모드: https://seungmin-lee123.github.io/vibe-practice/sai/?demo
+
+GitHub Pages는 백엔드를 실행할 수 없으므로, 배포판은 **AI를 호출하지 않는 정적 버전**입니다.
+시연 모드는 저장된 코스를, 일반 모드는 목업 코스를 보여주며 API 요금은 발생하지 않습니다.
+
+배포판 갱신 방법 (앱을 수정한 뒤):
+
+```bash
+npm run build:pages     # 저장소 루트의 sai/ 폴더에 정적 파일 생성
+cd ..
+git add sai dating-app
+git commit -m "chore: 배포판 갱신"
+git push origin main    # 1~2분 뒤 위 주소에 반영
+```
+
 ## 시연이 멈추지 않게 하는 장치 (폴백)
 
 | 상황 | 동작 |

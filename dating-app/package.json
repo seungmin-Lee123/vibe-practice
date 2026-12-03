@@ -10,7 +10,8 @@
     "build": "tsc && vite build",
     "typecheck": "tsc",
     "preview": "vite preview",
-    "demo:generate": "tsx scripts/generate-demo-course.ts"
+    "demo:generate": "tsx scripts/generate-demo-course.ts",
+    "build:pages": "tsc && vite build --mode pages --base ./ --outDir ../sai --emptyOutDir"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",
