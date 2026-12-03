@@ -6,6 +6,7 @@ import { TopBar } from '../components/TopBar'
 import { GhostButton, LineBadge, PrimaryButton } from '../components/ui'
 import { LINES, type LineInfo } from '../data/lines'
 import { readableText } from '../lib/color'
+import { demoLineIndex } from '../lib/demo'
 
 export function LineRouletteScreen({ onBack, onNext }: { onBack: () => void; onNext: (line: LineInfo) => void }) {
   const wheel = useRef<RouletteHandle>(null)
@@ -38,6 +39,7 @@ export function LineRouletteScreen({ onBack, onNext }: { onBack: () => void; onN
             ref={wheel}
             items={items}
             maxFontSize={13}
+            forcedIndex={demoLineIndex}
             highlightIndex={result}
             onSpinStart={() => setSpinning(true)}
             onResult={(i) => {

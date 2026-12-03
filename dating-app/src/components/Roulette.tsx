@@ -24,6 +24,8 @@ interface RouletteProps {
   /** 칸 글자 최대 크기 (SVG 단위) */
   maxFontSize?: number
   spinDurationSec?: number
+  /** 지정하면 랜덤 대신 항상 이 칸에 멈춤 (시연 모드용). null/undefined면 진짜 랜덤 */
+  forcedIndex?: number | null
   ref?: Ref<RouletteHandle>
 }
 
@@ -63,6 +65,7 @@ export function Roulette({
   center,
   maxFontSize = 12,
   spinDurationSec = 4.2,
+  forcedIndex = null,
   ref,
 }: RouletteProps) {
   const n = items.length
@@ -91,7 +94,8 @@ export function Roulette({
       spinning.current = true
       callbacks.current.onSpinStart?.()
 
-      const index = Math.floor(random() * n)
+      const index =
+        forcedIndex !== null && forcedIndex >= 0 && forcedIndex < n ? forcedIndex : Math.floor(random() * n)
       // 칸 안에서 정중앙이 아닌 곳에 멈춰야 자연스러움 (경계 근처는 피함)
       const jitter = (random() - 0.5) * seg * 0.7
       const targetMod = mod(-((index + 0.5) * seg + jitter), 360)

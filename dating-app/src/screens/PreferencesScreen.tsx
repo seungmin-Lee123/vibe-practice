@@ -2,9 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { TopBar } from '../components/TopBar'
 import { Chip, GhostButton, LineBadge, PrimaryButton } from '../components/ui'
 import { stationLabel, type LineInfo } from '../data/lines'
+import { DEFAULT_PREFS } from '../data/defaults'
 import type { Budget, Food, Mood, Preferences } from '../types'
-
-export const DEFAULT_PREFS: Preferences = { budget: 100000, food: '상관없음', mood: '상관없음' }
 
 const BUDGETS: { value: Budget; label: string }[] = [
   { value: 50000, label: '5만원' },

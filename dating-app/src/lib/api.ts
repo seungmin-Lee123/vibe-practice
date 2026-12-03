@@ -1,5 +1,6 @@
 import { getMockCourse } from '../data/mockCourses'
 import type { Course, CourseRequest, CourseResponse } from '../types'
+import { DEMO_COURSE, DEMO_MODE } from './demo'
 
 // 서버가 22초 안에 응답(또는 서버 측 폴백)하므로, 그보다 조금 길게 기다립니다.
 const CLIENT_TIMEOUT_MS = 25_000
@@ -17,6 +18,12 @@ function looksLikeCourse(c: unknown): c is Course {
 }
 
 async function requestCourse(req: CourseRequest): Promise<Course> {
+  if (DEMO_MODE) {
+    // 시연 모드: 서버/AI를 부르지 않고 미리 만들어 둔 코스를 사용 (요금 0원, 오프라인에서도 동작)
+    console.info('[사이] 시연 모드: 미리 생성해 둔 AI 코스를 사용합니다. (API 호출 없음)')
+    return { ...DEMO_COURSE, stops: DEMO_COURSE.stops.map((s) => ({ ...s })) }
+  }
+
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS)
   try {

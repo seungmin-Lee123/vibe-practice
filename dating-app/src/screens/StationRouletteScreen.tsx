@@ -7,6 +7,7 @@ import { GhostButton, LineBadge, PrimaryButton } from '../components/ui'
 import { stationLabel, type LineInfo } from '../data/lines'
 import { STATIONS_BY_LINE } from '../data/stations'
 import { lineShades, readableText } from '../lib/color'
+import { demoStationIndex } from '../lib/demo'
 
 interface Props {
   line: LineInfo
@@ -55,6 +56,7 @@ export function StationRouletteScreen({ line, onBack, onNext }: Props) {
             ref={wheel}
             items={items}
             maxFontSize={12}
+            forcedIndex={demoStationIndex(line.id)}
             highlightIndex={result}
             onSpinStart={() => setSpinning(true)}
             onResult={(i) => {
