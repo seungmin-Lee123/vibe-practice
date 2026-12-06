@@ -21,7 +21,7 @@ export function HomeScreen({ onStart }: { onStart: () => void }) {
         {/* 상단 바 */}
         <header className="flex items-center justify-between">
           <h1 className="flex items-center gap-1 text-[28px] font-black tracking-[-0.04em] text-rose">
-            사이
+            데이루트
             <span className="text-[16px]">♥</span>
           </h1>
           <button
