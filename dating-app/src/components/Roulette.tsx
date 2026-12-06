@@ -178,7 +178,7 @@ export function Roulette({
 
       {/* 가운데 원 (회전하지 않음) */}
       <div className="absolute top-1/2 left-1/2 flex h-[25%] w-[25%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-rose shadow-[0_6px_18px_-4px_rgba(122,40,75,0.35)] ring-4 ring-rose-soft">
-        {center ?? <span className="text-[15px] font-black tracking-tight">사이</span>}
+        {center ?? <span className="text-[15px] font-black tracking-tight">데이루트</span>}
       </div>
 
       {/* 위쪽 고정 포인터 */}
